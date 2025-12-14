@@ -1,9 +1,12 @@
 #include "visualization.h"
+#include "shape_generator.h"
 #include "triangle_generator.h"
+#include "circle_generator.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 #include <algorithm>
+#include <cmath>
 
 #ifdef __APPLE__
     #include <OpenGL/gl3.h>
@@ -62,7 +65,7 @@ bool Visualization::init(int w, int h) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
     
-    window = glfwCreateWindow(width, height, "Triangle Sampling - Нажимайте стрелки для вращения", nullptr, nullptr);
+    window = glfwCreateWindow(width, height, "Shape Sampling - Triangle & Circle", nullptr, nullptr);
     if (!window) {
         std::cerr << "Ошибка создания окна GLFW" << std::endl;
         glfwTerminate();
@@ -220,58 +223,50 @@ void Visualization::drawText(glm::vec3 pos, const std::string& text, glm::vec3 c
     }
 }
 
-void Visualization::renderAxes() {
+void Visualization::renderAxes(float maxCoord) {
     glm::mat4 model = glm::mat4(1.0f);
     glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
     
-    // X-ось (красная) - толстая 5.0
-    drawLine(glm::vec3(-4, 0, 0), glm::vec3(4, 0, 0), glm::vec3(1, 0, 0), 5.0f);
-    drawLine(glm::vec3(4, 0, 0), glm::vec3(3.7f, 0.2f, 0), glm::vec3(1, 0, 0), 5.0f);
-    drawLine(glm::vec3(4, 0, 0), glm::vec3(3.7f, -0.2f, 0), glm::vec3(1, 0, 0), 5.0f);
-    drawLine(glm::vec3(4, 0, 0), glm::vec3(3.7f, 0, 0.2f), glm::vec3(1, 0, 0), 5.0f);
-    drawLine(glm::vec3(4, 0, 0), glm::vec3(3.7f, 0, -0.2f), glm::vec3(1, 0, 0), 5.0f);
-    drawText(glm::vec3(4.5f, 0.3f, 0), "X", glm::vec3(1, 0, 0));
+    float axisLength = std::max(4.0f, maxCoord * 1.1f);
+    float arrowOffset = axisLength * 0.925f;
+    float arrowSize = axisLength * 0.05f;
     
-    // Y-ось (зелёная) - толстая 5.0
-    drawLine(glm::vec3(0, -4, 0), glm::vec3(0, 4, 0), glm::vec3(0, 1, 0), 5.0f);
-    drawLine(glm::vec3(0, 4, 0), glm::vec3(0.2f, 3.7f, 0), glm::vec3(0, 1, 0), 5.0f);
-    drawLine(glm::vec3(0, 4, 0), glm::vec3(-0.2f, 3.7f, 0), glm::vec3(0, 1, 0), 5.0f);
-    drawLine(glm::vec3(0, 4, 0), glm::vec3(0, 3.7f, 0.2f), glm::vec3(0, 1, 0), 5.0f);
-    drawLine(glm::vec3(0, 4, 0), glm::vec3(0, 3.7f, -0.2f), glm::vec3(0, 1, 0), 5.0f);
-    drawText(glm::vec3(0.3f, 4.5f, 0), "Y", glm::vec3(0, 1, 0));
+    // X-ось (красная)
+    drawLine(glm::vec3(-axisLength, 0, 0), glm::vec3(axisLength, 0, 0), glm::vec3(1, 0, 0), 5.0f);
+    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, arrowSize, 0), glm::vec3(1, 0, 0), 5.0f);
+    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, -arrowSize, 0), glm::vec3(1, 0, 0), 5.0f);
+    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, 0, arrowSize), glm::vec3(1, 0, 0), 5.0f);
+    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, 0, -arrowSize), glm::vec3(1, 0, 0), 5.0f);
+    drawText(glm::vec3(axisLength + arrowSize * 2, arrowSize * 2, 0), "X", glm::vec3(1, 0, 0));
     
-    // Z-ось (синяя) - толстая 5.0
-    drawLine(glm::vec3(0, 0, -4), glm::vec3(0, 0, 4), glm::vec3(0, 0, 1), 5.0f);
-    drawLine(glm::vec3(0, 0, 4), glm::vec3(0.2f, 0, 3.7f), glm::vec3(0, 0, 1), 5.0f);
-    drawLine(glm::vec3(0, 0, 4), glm::vec3(-0.2f, 0, 3.7f), glm::vec3(0, 0, 1), 5.0f);
-    drawLine(glm::vec3(0, 0, 4), glm::vec3(0, 0.2f, 3.7f), glm::vec3(0, 0, 1), 5.0f);
-    drawLine(glm::vec3(0, 0, 4), glm::vec3(0, -0.2f, 3.7f), glm::vec3(0, 0, 1), 5.0f);
-    drawText(glm::vec3(0, 0.3f, 4.5f), "Z", glm::vec3(0, 0, 1));
+    // Y-ось (зелёная)
+    drawLine(glm::vec3(0, -axisLength, 0), glm::vec3(0, axisLength, 0), glm::vec3(0, 1, 0), 5.0f);
+    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(arrowSize, arrowOffset, 0), glm::vec3(0, 1, 0), 5.0f);
+    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(-arrowSize, arrowOffset, 0), glm::vec3(0, 1, 0), 5.0f);
+    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(0, arrowOffset, arrowSize), glm::vec3(0, 1, 0), 5.0f);
+    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(0, arrowOffset, -arrowSize), glm::vec3(0, 1, 0), 5.0f);
+    drawText(glm::vec3(arrowSize * 2, axisLength + arrowSize * 2, 0), "Y", glm::vec3(0, 1, 0));
     
-    // Начало координат (чёрная точка)
+    // Z-ось (синяя)
+    drawLine(glm::vec3(0, 0, -axisLength), glm::vec3(0, 0, axisLength), glm::vec3(0, 0, 1), 5.0f);
+    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(arrowSize, 0, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
+    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(-arrowSize, 0, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
+    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(0, arrowSize, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
+    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(0, -arrowSize, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
+    drawText(glm::vec3(0, arrowSize * 2, axisLength + arrowSize * 2), "Z", glm::vec3(0, 0, 1));
+    
     drawPoint(glm::vec3(0, 0, 0), glm::vec3(0.2f, 0.2f, 0.2f), 8.0f);
     
-    // Отметки масштаба на X (красные)
+    // Отметки масштаба
     for (int i = -4; i <= 4; i++) {
+        float pos = (axisLength / 4.0f) * i;
         if (i != 0) {
-            drawLine(glm::vec3(i, -0.15f, 0), glm::vec3(i, 0.15f, 0), glm::vec3(1, 0.7f, 0.7f), 3.0f);
-            drawLine(glm::vec3(i, 0, -0.15f), glm::vec3(i, 0, 0.15f), glm::vec3(1, 0.7f, 0.7f), 3.0f);
-        }
-    }
-    
-    // Отметки масштаба на Y (зелёные)
-    for (int i = -4; i <= 4; i++) {
-        if (i != 0) {
-            drawLine(glm::vec3(-0.15f, i, 0), glm::vec3(0.15f, i, 0), glm::vec3(0.7f, 1, 0.7f), 3.0f);
-            drawLine(glm::vec3(0, i, -0.15f), glm::vec3(0, i, 0.15f), glm::vec3(0.7f, 1, 0.7f), 3.0f);
-        }
-    }
-    
-    // Отметки масштаба на Z (синие)
-    for (int i = -4; i <= 4; i++) {
-        if (i != 0) {
-            drawLine(glm::vec3(-0.15f, 0, i), glm::vec3(0.15f, 0, i), glm::vec3(0.7f, 0.7f, 1), 3.0f);
-            drawLine(glm::vec3(0, -0.15f, i), glm::vec3(0, 0.15f, i), glm::vec3(0.7f, 0.7f, 1), 3.0f);
+            drawLine(glm::vec3(pos, -0.15f, 0), glm::vec3(pos, 0.15f, 0), glm::vec3(1, 0.7f, 0.7f), 3.0f);
+            drawLine(glm::vec3(pos, 0, -0.15f), glm::vec3(pos, 0, 0.15f), glm::vec3(1, 0.7f, 0.7f), 3.0f);
+            drawLine(glm::vec3(-0.15f, pos, 0), glm::vec3(0.15f, pos, 0), glm::vec3(0.7f, 1, 0.7f), 3.0f);
+            drawLine(glm::vec3(0, pos, -0.15f), glm::vec3(0, pos, 0.15f), glm::vec3(0.7f, 1, 0.7f), 3.0f);
+            drawLine(glm::vec3(-0.15f, 0, pos), glm::vec3(0.15f, 0, pos), glm::vec3(0.7f, 0.7f, 1), 3.0f);
+            drawLine(glm::vec3(0, -0.15f, pos), glm::vec3(0, 0.15f, pos), glm::vec3(0.7f, 0.7f, 1), 3.0f);
         }
     }
 }
@@ -294,7 +289,6 @@ void Visualization::renderTriangle(const Triangle& tri) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
     
-    // Рисуем линии треугольника (светло-синий) - толстые 3.0
     glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.2f, 0.7f, 1.0f, 0.8f);
     glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 1.0f);
     glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 0);
@@ -302,11 +296,55 @@ void Visualization::renderTriangle(const Triangle& tri) {
     glDrawArrays(GL_LINE_LOOP, 0, 3);
     glLineWidth(1.0f);
     
-    // Рисуем вершины (чёрные точки)
     glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.0f, 0.0f, 0.0f, 1.0f);
     glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 8.0f);
     glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 1);
     glDrawArrays(GL_POINTS, 0, 3);
+    
+    glDeleteBuffers(1, &VBO);
+    glDeleteVertexArrays(1, &VAO);
+}
+
+void Visualization::renderCircle(const Circle& circle) {
+    const int segments = 64;
+    std::vector<float> circleVertices;
+    
+    // Вычисляем локальные оси в плоскости круга
+    glm::vec3 n = glm::normalize(circle.normal);
+    glm::vec3 arbitrary = (std::abs(n.x) < 0.9f) ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::vec3 localX = glm::normalize(glm::cross(n, arbitrary));
+    glm::vec3 localY = glm::normalize(glm::cross(n, localX));
+    
+    for (int i = 0; i <= segments; ++i) {
+        float angle = 2.0f * static_cast<float>(M_PI) * i / segments;
+        float x = circle.radius * std::cos(angle);
+        float y = circle.radius * std::sin(angle);
+        
+        glm::vec3 point = circle.center + x * localX + y * localY;
+        circleVertices.push_back(point.x);
+        circleVertices.push_back(point.y);
+        circleVertices.push_back(point.z);
+    }
+    
+    unsigned int VAO, VBO;
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+    
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, circleVertices.size() * sizeof(float), circleVertices.data(), GL_STATIC_DRAW);
+    
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    
+    glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.2f, 0.7f, 1.0f, 0.8f);
+    glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 1.0f);
+    glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 0);
+    glLineWidth(3.0f);
+    glDrawArrays(GL_LINE_STRIP, 0, circleVertices.size() / 3);
+    glLineWidth(1.0f);
+    
+    drawPoint(circle.center, glm::vec3(0.0f, 0.0f, 0.0f), 8.0f);
     
     glDeleteBuffers(1, &VBO);
     glDeleteVertexArrays(1, &VAO);
@@ -333,7 +371,6 @@ void Visualization::renderPoints(const std::vector<glm::vec3>& pts) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
     
-    // Красные точки
     glUniform4f(glGetUniformLocation(shaderProgram, "color"), 1.0f, 0.2f, 0.2f, 1.0f);
     glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 4.0f);
     glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 1);
@@ -343,22 +380,13 @@ void Visualization::renderPoints(const std::vector<glm::vec3>& pts) {
     glDeleteVertexArrays(1, &VAO);
 }
 
-void Visualization::render(const TriangleGenerator& generator) {
+void Visualization::render(const ShapeGenerator& generator) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    
     glUseProgram(shaderProgram);
     
     float aspectRatio = (float)width / (float)height;
+    float maxCoord = generator.getMaxCoord();
     
-    // Вычисляем область видимости на основе координат треугольника
-    float maxCoord = 0.0f;
-    const Triangle& tri = generator.getTriangle();
-    maxCoord = std::max({maxCoord, 
-                         std::abs(tri.p1.x), std::abs(tri.p1.y), std::abs(tri.p1.z),
-                         std::abs(tri.p2.x), std::abs(tri.p2.y), std::abs(tri.p2.z),
-                         std::abs(tri.p3.x), std::abs(tri.p3.y), std::abs(tri.p3.z)});
-    
-    // Добавляем запас 20% для комфортного просмотра
     float baseViewHeight = std::max(30.0f, maxCoord * 2.5f);
     float viewHeight = baseViewHeight / zoom;
     float viewWidth = viewHeight * aspectRatio;
@@ -379,8 +407,15 @@ void Visualization::render(const TriangleGenerator& generator) {
     glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
     
-    renderAxes();
-    renderTriangle(generator.getTriangle());
+    renderAxes(maxCoord);
+    
+    // Определяем тип фигуры через dynamic_cast
+    if (auto triGen = dynamic_cast<const TriangleGenerator*>(&generator)) {
+        renderTriangle(triGen->getTriangle());
+    } else if (auto circleGen = dynamic_cast<const CircleGenerator*>(&generator)) {
+        renderCircle(circleGen->getCircle());
+    }
+    
     renderPoints(generator.getPoints());
     
     glfwSwapBuffers(window);

@@ -1,12 +1,15 @@
 #pragma once
 
-#include <vector>
 #include <string>
 #include <glm/glm.hpp>
+#include <vector>
 
 struct GLFWwindow;
+class ShapeGenerator;
 class TriangleGenerator;
-struct Triangle; // Forward declaration
+class CircleGenerator;
+struct Triangle;
+struct Circle;
 
 class Visualization {
 public:
@@ -14,9 +17,10 @@ public:
     ~Visualization();
 
     bool init(int width, int height);
-    void render(const TriangleGenerator& generator);
+    void render(const ShapeGenerator& generator);
     bool shouldClose() const;
     void processInput();
+    void cleanup();
 
     // Public variables for callbacks
     int width, height;
@@ -27,20 +31,16 @@ public:
     GLFWwindow* window = nullptr;
     unsigned int shaderProgram = 0;
 
+private:
     void setupShaders();
     unsigned int compileShader(const char* source, int type);
     
-    // 👇 ВОТ ЗДЕСЬ БЫЛА ОШИБКА:
-    // Мы добавили thickness = 1.0f, чтобы совпадало с новым кодом
     void drawLine(glm::vec3 from, glm::vec3 to, glm::vec3 color, float thickness = 1.0f);
-    
-    // 👇 Эту функцию мы тоже добавили в cpp, её нужно объявить
+    void drawPoint(glm::vec3 pos, glm::vec3 color, float size);
     void drawText(glm::vec3 pos, const std::string& text, glm::vec3 color);
     
-    void drawPoint(glm::vec3 pos, glm::vec3 color, float size);
-    
-    void renderAxes();
+    void renderAxes(float maxCoord);
     void renderTriangle(const Triangle& tri);
+    void renderCircle(const Circle& circle);
     void renderPoints(const std::vector<glm::vec3>& pts);
-    void cleanup();
 };

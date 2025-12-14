@@ -27,8 +27,10 @@ endif()
 
 add_executable(triangle_sampling
     src/main.cpp
+    src/circle_generator.cpp
     src/triangle_generator.cpp
     src/visualization.cpp
+    src/task_manager.cpp
 )
 
 target_include_directories(triangle_sampling PRIVATE

@@ -1,28 +1,28 @@
-#ifndef TRIANGLE_GENERATOR_H
-#define TRIANGLE_GENERATOR_H
+#pragma once
 
-#include <vector>
+#include "shape_generator.h"
 #include <glm/glm.hpp>
 
 struct Triangle {
     glm::vec3 p1, p2, p3;
 };
 
-class TriangleGenerator {
+class TriangleGenerator : public ShapeGenerator {
 public:
     TriangleGenerator();
     
-    void generateTriangle();
-    void generatePointsOnTriangle(int count);
+    void generate(int pointCount = 100000) override;
+    const std::vector<glm::vec3>& getPoints() const override { return points; }
+    float getMaxCoord() const override { return maxCoord; }
+    const char* getName() const override { return "Triangle"; }
     
     const Triangle& getTriangle() const { return triangle; }
-    const std::vector<glm::vec3>& getPoints() const { return points; }
     
 private:
     Triangle triangle;
     std::vector<glm::vec3> points;
+    float maxCoord;
     
-    float randomFloat(float min, float max) const;
+    void generateTriangle();
+    void generatePointsOnTriangle(int count);
 };
-
-#endif
