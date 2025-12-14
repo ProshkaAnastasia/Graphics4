@@ -3,6 +3,7 @@
 #include "triangle_generator.h"
 #include "circle_generator.h"
 #include "sphere_generator.h"
+#include "cosine_sphere_generator.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
@@ -352,20 +353,17 @@ void Visualization::renderCircle(const Circle& circle) {
 }
 
 void Visualization::renderSphere(const Sphere& sphere) {
-    // Рисуем две сетки параллелей и меридианов
-    const int latSegments = 32;   // Количество широт
-    const int lonSegments = 32;   // Количество долгот
+    const int latSegments = 32;
+    const int lonSegments = 32;
     
     // Рисуем параллели (горизонтальные окружности)
     for (int lat = 1; lat < latSegments; ++lat) {
         float latAngle = (static_cast<float>(lat) / latSegments) * static_cast<float>(M_PI);
-        float nextLatAngle = (static_cast<float>(lat + 1) / latSegments) * static_cast<float>(M_PI);
         
         std::vector<float> latVertices;
         for (int lon = 0; lon <= lonSegments; ++lon) {
             float lonAngle = (static_cast<float>(lon) / lonSegments) * 2.0f * static_cast<float>(M_PI);
             
-            // Текущая параллель
             float x = sphere.radius * std::sin(latAngle) * std::cos(lonAngle);
             float y = sphere.radius * std::sin(latAngle) * std::sin(lonAngle);
             float z = sphere.radius * std::cos(latAngle);
@@ -400,7 +398,7 @@ void Visualization::renderSphere(const Sphere& sphere) {
     }
     
     // Рисуем меридианы (вертикальные окружности)
-    for (int lon = 0; lon < lonSegments; lon += 2) {  // Меньше меридианов для ясности
+    for (int lon = 0; lon < lonSegments; lon += 2) {
         float lonAngle = (static_cast<float>(lon) / lonSegments) * 2.0f * static_cast<float>(M_PI);
         
         std::vector<float> lonVertices;
@@ -440,8 +438,146 @@ void Visualization::renderSphere(const Sphere& sphere) {
         }
     }
     
-    // Центр сферы
     drawPoint(sphere.center, glm::vec3(0.0f, 0.0f, 0.0f), 6.0f);
+}
+
+void Visualization::renderCosineSphere(const CosineSphere& cosineSphere) {
+    glm::vec3 N = glm::normalize(cosineSphere.normal);
+    glm::vec3 X, Y;
+    
+    if (std::abs(N.x) < 0.9f) {
+        X = glm::cross(N, glm::vec3(1.0f, 0.0f, 0.0f));
+    } else {
+        X = glm::cross(N, glm::vec3(0.0f, 1.0f, 0.0f));
+    }
+    X = glm::normalize(X);
+    Y = glm::normalize(glm::cross(N, X));
+    
+    float R = cosineSphere.radius;
+    const float PI = 3.14159265f;
+    
+    const int latitudes = 20;
+    const int longitudes = 20;
+    
+    // ПАРАЛЛЕЛИ - ПОЛНАЯ СФЕРА
+    for (int lat = 0; lat <= latitudes; ++lat) {
+        float theta = (PI * lat) / latitudes;
+        float sinTheta = std::sin(theta);
+        float cosTheta = std::cos(theta);
+        
+        std::vector<float> latVertices;
+        
+        for (int lon = 0; lon <= longitudes; ++lon) {
+            float phi = (2.0f * PI * lon) / longitudes;
+            float cosPhi = std::cos(phi);
+            float sinPhi = std::sin(phi);
+            
+            glm::vec3 point = cosineSphere.center + R * (
+                sinTheta * cosPhi * X +
+                sinTheta * sinPhi * Y +
+                cosTheta * N
+            );
+            
+            latVertices.push_back(point.x);
+            latVertices.push_back(point.y);
+            latVertices.push_back(point.z);
+        }
+        
+        if (!latVertices.empty()) {
+            unsigned int VAO, VBO;
+            glGenVertexArrays(1, &VAO);
+            glGenBuffers(1, &VBO);
+            
+            glBindVertexArray(VAO);
+            glBindBuffer(GL_ARRAY_BUFFER, VBO);
+            glBufferData(GL_ARRAY_BUFFER, latVertices.size() * sizeof(float), latVertices.data(), GL_STATIC_DRAW);
+            
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+            glEnableVertexAttribArray(0);
+            
+            glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.7f, 0.3f, 0.3f, 0.8f);
+            glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 1.0f);
+            glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 0);
+            glLineWidth(2.0f);
+            glDrawArrays(GL_LINE_STRIP, 0, latVertices.size() / 3);
+            glLineWidth(1.0f);
+            
+            glDeleteBuffers(1, &VBO);
+            glDeleteVertexArrays(1, &VAO);
+        }
+    }
+    
+    // МЕРИДИАНЫ - ПОЛНАЯ СФЕРА
+    for (int lon = 0; lon < longitudes; lon += 2) {
+        float phi = (2.0f * PI * lon) / longitudes;
+        float cosPhi = std::cos(phi);
+        float sinPhi = std::sin(phi);
+        
+        std::vector<float> lonVertices;
+        
+        for (int lat = 0; lat <= latitudes; ++lat) {
+            float theta = (PI * lat) / latitudes;
+            float sinTheta = std::sin(theta);
+            float cosTheta = std::cos(theta);
+            
+            glm::vec3 point = cosineSphere.center + R * (
+                sinTheta * cosPhi * X +
+                sinTheta * sinPhi * Y +
+                cosTheta * N
+            );
+            
+            lonVertices.push_back(point.x);
+            lonVertices.push_back(point.y);
+            lonVertices.push_back(point.z);
+        }
+        
+        if (!lonVertices.empty()) {
+            unsigned int VAO, VBO;
+            glGenVertexArrays(1, &VAO);
+            glGenBuffers(1, &VBO);
+            
+            glBindVertexArray(VAO);
+            glBindBuffer(GL_ARRAY_BUFFER, VBO);
+            glBufferData(GL_ARRAY_BUFFER, lonVertices.size() * sizeof(float), lonVertices.data(), GL_STATIC_DRAW);
+            
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+            glEnableVertexAttribArray(0);
+            
+            glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.7f, 0.3f, 0.3f, 0.8f);
+            glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 1.0f);
+            glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 0);
+            glLineWidth(2.0f);
+            glDrawArrays(GL_LINE_STRIP, 0, lonVertices.size() / 3);
+            glLineWidth(1.0f);
+            
+            glDeleteBuffers(1, &VBO);
+            glDeleteVertexArrays(1, &VAO);
+        }
+    }
+    
+    drawPoint(cosineSphere.center, glm::vec3(0.0f, 0.0f, 0.0f), 8.0f);
+}
+
+void Visualization::drawArrow(const glm::vec3& from, const glm::vec3& to, const glm::vec3& color) {
+    drawLine(from, to, color, 3.0f);
+    
+    glm::vec3 dir = glm::normalize(to - from);
+    glm::vec3 up = glm::vec3(0.0f, 0.0f, 1.0f);
+    
+    if (std::abs(glm::dot(dir, up)) > 0.95f) {
+        up = glm::vec3(1.0f, 0.0f, 0.0f);
+    }
+    
+    glm::vec3 right = glm::normalize(glm::cross(dir, up));
+    glm::vec3 newUp = glm::normalize(glm::cross(right, dir));
+    
+    float arrowSize = 0.15f;
+    glm::vec3 base = to - 0.3f * dir;
+    
+    drawLine(to, base + arrowSize * right, color, 2.0f);
+    drawLine(to, base - arrowSize * right, color, 2.0f);
+    drawLine(to, base + arrowSize * newUp, color, 2.0f);
+    drawLine(to, base - arrowSize * newUp, color, 2.0f);
 }
 
 void Visualization::renderPoints(const std::vector<glm::vec3>& pts) {
@@ -503,13 +639,18 @@ void Visualization::render(const ShapeGenerator& generator) {
     
     renderAxes(maxCoord);
     
-    // Определяем тип фигуры через dynamic_cast
     if (auto triGen = dynamic_cast<const TriangleGenerator*>(&generator)) {
         renderTriangle(triGen->getTriangle());
     } else if (auto circleGen = dynamic_cast<const CircleGenerator*>(&generator)) {
         renderCircle(circleGen->getCircle());
     } else if (auto sphereGen = dynamic_cast<const SphereGenerator*>(&generator)) {
         renderSphere(sphereGen->getSphere());
+    } else if (auto cosSphereGen = dynamic_cast<const CosineSphereSamplingGenerator*>(&generator)) {
+        renderCosineSphere(cosSphereGen->getCosineSphere());
+        
+        glm::vec3 normalEnd = cosSphereGen->getCosineSphere().center + 
+                             0.6f * cosSphereGen->getCosineSphere().normal;
+        drawArrow(cosSphereGen->getCosineSphere().center, normalEnd, glm::vec3(1.0f, 0.0f, 0.0f));
     }
     
     renderPoints(generator.getPoints());

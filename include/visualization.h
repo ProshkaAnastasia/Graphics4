@@ -11,6 +11,7 @@ class CircleGenerator;
 struct Triangle;
 struct Circle;
 struct Sphere;
+struct CosineSphere;
 
 class Visualization {
 public:
@@ -45,4 +46,6 @@ private:
     void renderCircle(const Circle& circle);
     void renderPoints(const std::vector<glm::vec3>& pts);
     void renderSphere(const Sphere& sphere);
+    void renderCosineSphere(const CosineSphere& cosineSphere);
+    void drawArrow(const glm::vec3& from, const glm::vec3& to, const glm::vec3& color);
 };
