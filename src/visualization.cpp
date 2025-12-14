@@ -2,6 +2,7 @@
 #include "shape_generator.h"
 #include "triangle_generator.h"
 #include "circle_generator.h"
+#include "sphere_generator.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
@@ -350,6 +351,99 @@ void Visualization::renderCircle(const Circle& circle) {
     glDeleteVertexArrays(1, &VAO);
 }
 
+void Visualization::renderSphere(const Sphere& sphere) {
+    // Рисуем две сетки параллелей и меридианов
+    const int latSegments = 32;   // Количество широт
+    const int lonSegments = 32;   // Количество долгот
+    
+    // Рисуем параллели (горизонтальные окружности)
+    for (int lat = 1; lat < latSegments; ++lat) {
+        float latAngle = (static_cast<float>(lat) / latSegments) * static_cast<float>(M_PI);
+        float nextLatAngle = (static_cast<float>(lat + 1) / latSegments) * static_cast<float>(M_PI);
+        
+        std::vector<float> latVertices;
+        for (int lon = 0; lon <= lonSegments; ++lon) {
+            float lonAngle = (static_cast<float>(lon) / lonSegments) * 2.0f * static_cast<float>(M_PI);
+            
+            // Текущая параллель
+            float x = sphere.radius * std::sin(latAngle) * std::cos(lonAngle);
+            float y = sphere.radius * std::sin(latAngle) * std::sin(lonAngle);
+            float z = sphere.radius * std::cos(latAngle);
+            
+            latVertices.push_back(x);
+            latVertices.push_back(y);
+            latVertices.push_back(z);
+        }
+        
+        if (!latVertices.empty()) {
+            unsigned int VAO, VBO;
+            glGenVertexArrays(1, &VAO);
+            glGenBuffers(1, &VBO);
+            
+            glBindVertexArray(VAO);
+            glBindBuffer(GL_ARRAY_BUFFER, VBO);
+            glBufferData(GL_ARRAY_BUFFER, latVertices.size() * sizeof(float), latVertices.data(), GL_STATIC_DRAW);
+            
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+            glEnableVertexAttribArray(0);
+            
+            glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.3f, 0.7f, 1.0f, 0.6f);
+            glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 1.0f);
+            glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 0);
+            glLineWidth(1.5f);
+            glDrawArrays(GL_LINE_STRIP, 0, latVertices.size() / 3);
+            glLineWidth(1.0f);
+            
+            glDeleteBuffers(1, &VBO);
+            glDeleteVertexArrays(1, &VAO);
+        }
+    }
+    
+    // Рисуем меридианы (вертикальные окружности)
+    for (int lon = 0; lon < lonSegments; lon += 2) {  // Меньше меридианов для ясности
+        float lonAngle = (static_cast<float>(lon) / lonSegments) * 2.0f * static_cast<float>(M_PI);
+        
+        std::vector<float> lonVertices;
+        for (int lat = 0; lat <= latSegments; ++lat) {
+            float latAngle = (static_cast<float>(lat) / latSegments) * static_cast<float>(M_PI);
+            
+            float x = sphere.radius * std::sin(latAngle) * std::cos(lonAngle);
+            float y = sphere.radius * std::sin(latAngle) * std::sin(lonAngle);
+            float z = sphere.radius * std::cos(latAngle);
+            
+            lonVertices.push_back(x);
+            lonVertices.push_back(y);
+            lonVertices.push_back(z);
+        }
+        
+        if (!lonVertices.empty()) {
+            unsigned int VAO, VBO;
+            glGenVertexArrays(1, &VAO);
+            glGenBuffers(1, &VBO);
+            
+            glBindVertexArray(VAO);
+            glBindBuffer(GL_ARRAY_BUFFER, VBO);
+            glBufferData(GL_ARRAY_BUFFER, lonVertices.size() * sizeof(float), lonVertices.data(), GL_STATIC_DRAW);
+            
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+            glEnableVertexAttribArray(0);
+            
+            glUniform4f(glGetUniformLocation(shaderProgram, "color"), 0.3f, 0.7f, 1.0f, 0.6f);
+            glUniform1f(glGetUniformLocation(shaderProgram, "pointSize"), 1.0f);
+            glUniform1i(glGetUniformLocation(shaderProgram, "isPoint"), 0);
+            glLineWidth(1.5f);
+            glDrawArrays(GL_LINE_STRIP, 0, lonVertices.size() / 3);
+            glLineWidth(1.0f);
+            
+            glDeleteBuffers(1, &VBO);
+            glDeleteVertexArrays(1, &VAO);
+        }
+    }
+    
+    // Центр сферы
+    drawPoint(sphere.center, glm::vec3(0.0f, 0.0f, 0.0f), 6.0f);
+}
+
 void Visualization::renderPoints(const std::vector<glm::vec3>& pts) {
     if (pts.empty()) return;
     
@@ -414,6 +508,8 @@ void Visualization::render(const ShapeGenerator& generator) {
         renderTriangle(triGen->getTriangle());
     } else if (auto circleGen = dynamic_cast<const CircleGenerator*>(&generator)) {
         renderCircle(circleGen->getCircle());
+    } else if (auto sphereGen = dynamic_cast<const SphereGenerator*>(&generator)) {
+        renderSphere(sphereGen->getSphere());
     }
     
     renderPoints(generator.getPoints());

@@ -30,6 +30,8 @@ add_executable(triangle_sampling
     src/circle_generator.cpp
     src/triangle_generator.cpp
     src/visualization.cpp
+    src/sphere_generator.cpp
+    src/cosine_sphere_generator.cpp
     src/task_manager.cpp
 )
 

@@ -10,6 +10,7 @@ class TriangleGenerator;
 class CircleGenerator;
 struct Triangle;
 struct Circle;
+struct Sphere;
 
 class Visualization {
 public:
@@ -43,4 +44,5 @@ private:
     void renderTriangle(const Triangle& tri);
     void renderCircle(const Circle& circle);
     void renderPoints(const std::vector<glm::vec3>& pts);
+    void renderSphere(const Sphere& sphere);
 };
