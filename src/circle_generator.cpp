@@ -4,19 +4,24 @@
 #include <cmath>
 #include <algorithm>
 
-CircleGenerator::CircleGenerator() : maxCoord(0.0f) {
+CircleGenerator::CircleGenerator() : maxCoord(0.0f), isInitialized(false) {
     generateCircle();
 }
 
 void CircleGenerator::generateCircle() {
-    // Круг в плоскости XY с нормалью Z
+    // Создаем только один раз
+    if (isInitialized) {
+        return;  // ← ВЫХОД если уже инициализирован
+    }
+    
     circle.center = glm::vec3(0.0f, 0.0f, 0.0f);
     circle.normal = glm::vec3(0.0f, 0.0f, 1.0f);
     circle.radius = 10.0f;
     
-    // Вычисляем maxCoord
     maxCoord = glm::length(circle.center) + circle.radius;
     maxCoord = std::max(maxCoord, circle.radius);
+    
+    isInitialized = true;  // ← ОТМЕЧАЕМ что инициализирована
     
     std::cout << "Круг создан:" << std::endl;
     std::cout << "  Центр: (" << circle.center.x << ", " << circle.center.y << ", " << circle.center.z << ")" << std::endl;
@@ -40,10 +45,7 @@ bool CircleGenerator::isPointInCircle(const glm::vec3& point) const {
     glm::vec3 toPoint = point - circle.center;
     glm::vec3 n = glm::normalize(circle.normal);
     
-    // Проецируем точку на плоскость круга
     float distanceToPlane = std::abs(glm::dot(toPoint, n));
-    
-    // Вычисляем расстояние от центра в плоскости
     glm::vec3 projectionOnPlane = toPoint - distanceToPlane * n;
     float distanceInPlane = glm::length(projectionOnPlane);
     
@@ -62,18 +64,13 @@ void CircleGenerator::generatePointsInCircle(int count) {
     glm::vec3 localX = getLocalX();
     glm::vec3 localY = getLocalY();
     
-    // Равномерное распределение в круге используя полярные координаты
-    // r ~ sqrt(uniform), theta ~ uniform
     for (int i = 0; i < count; ++i) {
-        // Ключ к равномерности: r = sqrt(uniform) * Rc
         float randomRadius = std::sqrt(dis(gen)) * circle.radius;
         float angle = dis(gen) * 2.0f * static_cast<float>(M_PI);
         
-        // Переводим в декартовы координаты в локальной системе
         float x = randomRadius * std::cos(angle);
         float y = randomRadius * std::sin(angle);
         
-        // Преобразуем в глобальные координаты
         glm::vec3 point = circle.center + x * localX + y * localY;
         points.push_back(point);
     }
@@ -82,6 +79,6 @@ void CircleGenerator::generatePointsInCircle(int count) {
 }
 
 void CircleGenerator::generate(int pointCount) {
-    generateCircle();
+    generateCircle();         // Генерирует только в конструкторе, здесь выход
     generatePointsInCircle(pointCount);
 }

@@ -22,6 +22,7 @@ private:
     Triangle triangle;
     std::vector<glm::vec3> points;
     float maxCoord;
+    bool isInitialized = false;  // ← ФЛАГ инициализации
     
     void generateTriangle();
     void generatePointsOnTriangle(int count);

@@ -4,9 +4,9 @@
 #include <glm/glm.hpp>
 
 struct Circle {
-    glm::vec3 center;      // C - центр круга
-    glm::vec3 normal;      // N - нормаль (ориентация)
-    float radius;          // Rc - радиус круга
+    glm::vec3 center;
+    glm::vec3 normal;
+    float radius;
 };
 
 class CircleGenerator : public ShapeGenerator {
@@ -25,6 +25,7 @@ private:
     Circle circle;
     std::vector<glm::vec3> points;
     float maxCoord;
+    bool isInitialized = false;  // ← ФЛАГ инициализации
     
     glm::vec3 getLocalX() const;
     glm::vec3 getLocalY() const;
