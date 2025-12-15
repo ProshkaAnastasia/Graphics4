@@ -228,48 +228,71 @@ void Visualization::drawText(glm::vec3 pos, const std::string& text, glm::vec3 c
 void Visualization::renderAxes(float maxCoord) {
     glm::mat4 model = glm::mat4(1.0f);
     glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
-    
-    float axisLength = std::max(4.0f, maxCoord * 1.1f);
-    float arrowOffset = axisLength * 0.925f;
-    float arrowSize = axisLength * 0.05f;
-    
-    // X-ось (красная)
-    drawLine(glm::vec3(-axisLength, 0, 0), glm::vec3(axisLength, 0, 0), glm::vec3(1, 0, 0), 5.0f);
-    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, arrowSize, 0), glm::vec3(1, 0, 0), 5.0f);
+
+    // Длина осей с запасом
+    float axisLength = std::max(4.0f, maxCoord * 1.3f);
+    float arrowOffset = axisLength * 0.93f;   // Где начинается стрелка
+    float arrowSize   = axisLength * 0.07f;   // Размер "пера" стрелки
+
+    // ===== X-ОСЬ (КРАСНАЯ) =====
+    // Основная линия — толще
+    drawLine(glm::vec3(-axisLength, 0, 0), glm::vec3(axisLength, 0, 0), glm::vec3(1, 0, 0), 6.0f);
+
+    // Стрелка на конце (крест + "перо")
+    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset,  arrowSize, 0), glm::vec3(1, 0, 0), 5.0f);
     drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, -arrowSize, 0), glm::vec3(1, 0, 0), 5.0f);
-    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, 0, arrowSize), glm::vec3(1, 0, 0), 5.0f);
+    drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, 0,  arrowSize), glm::vec3(1, 0, 0), 5.0f);
     drawLine(glm::vec3(axisLength, 0, 0), glm::vec3(arrowOffset, 0, -arrowSize), glm::vec3(1, 0, 0), 5.0f);
-    drawText(glm::vec3(axisLength + arrowSize * 2, arrowSize * 2, 0), "X", glm::vec3(1, 0, 0));
-    
-    // Y-ось (зелёная)
-    drawLine(glm::vec3(0, -axisLength, 0), glm::vec3(0, axisLength, 0), glm::vec3(0, 1, 0), 5.0f);
-    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(arrowSize, arrowOffset, 0), glm::vec3(0, 1, 0), 5.0f);
+
+    // Метка и надпись X
+    glm::vec3 xLabelPos = glm::vec3(axisLength + arrowSize * 2.0f, arrowSize * 1.5f, 0.0f);
+    drawText(xLabelPos, "X", glm::vec3(1, 0, 0));
+
+    // ===== Y-ОСЬ (ЗЕЛЁНАЯ) =====
+    drawLine(glm::vec3(0, -axisLength, 0), glm::vec3(0, axisLength, 0), glm::vec3(0, 1, 0), 6.0f);
+
+    drawLine(glm::vec3(0, axisLength, 0), glm::vec3( arrowSize, arrowOffset, 0), glm::vec3(0, 1, 0), 5.0f);
     drawLine(glm::vec3(0, axisLength, 0), glm::vec3(-arrowSize, arrowOffset, 0), glm::vec3(0, 1, 0), 5.0f);
-    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(0, arrowOffset, arrowSize), glm::vec3(0, 1, 0), 5.0f);
+    drawLine(glm::vec3(0, axisLength, 0), glm::vec3(0, arrowOffset,  arrowSize), glm::vec3(0, 1, 0), 5.0f);
     drawLine(glm::vec3(0, axisLength, 0), glm::vec3(0, arrowOffset, -arrowSize), glm::vec3(0, 1, 0), 5.0f);
-    drawText(glm::vec3(arrowSize * 2, axisLength + arrowSize * 2, 0), "Y", glm::vec3(0, 1, 0));
-    
-    // Z-ось (синяя)
-    drawLine(glm::vec3(0, 0, -axisLength), glm::vec3(0, 0, axisLength), glm::vec3(0, 0, 1), 5.0f);
-    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(arrowSize, 0, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
+
+    glm::vec3 yLabelPos = glm::vec3(arrowSize * 1.5f, axisLength + arrowSize * 2.0f, 0.0f);
+    drawText(yLabelPos, "Y", glm::vec3(0, 1, 0));
+
+    // ===== Z-ОСЬ (СИНЯЯ) =====
+    drawLine(glm::vec3(0, 0, -axisLength), glm::vec3(0, 0, axisLength), glm::vec3(0, 0, 1), 6.0f);
+
+    drawLine(glm::vec3(0, 0, axisLength), glm::vec3( arrowSize, 0, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
     drawLine(glm::vec3(0, 0, axisLength), glm::vec3(-arrowSize, 0, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
-    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(0, arrowSize, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
+    drawLine(glm::vec3(0, 0, axisLength), glm::vec3(0,  arrowSize, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
     drawLine(glm::vec3(0, 0, axisLength), glm::vec3(0, -arrowSize, arrowOffset), glm::vec3(0, 0, 1), 5.0f);
-    drawText(glm::vec3(0, arrowSize * 2, axisLength + arrowSize * 2), "Z", glm::vec3(0, 0, 1));
-    
-    drawPoint(glm::vec3(0, 0, 0), glm::vec3(0.2f, 0.2f, 0.2f), 8.0f);
-    
-    // Отметки масштаба
-    for (int i = -4; i <= 4; i++) {
-        float pos = (axisLength / 4.0f) * i;
-        if (i != 0) {
-            drawLine(glm::vec3(pos, -0.15f, 0), glm::vec3(pos, 0.15f, 0), glm::vec3(1, 0.7f, 0.7f), 3.0f);
-            drawLine(glm::vec3(pos, 0, -0.15f), glm::vec3(pos, 0, 0.15f), glm::vec3(1, 0.7f, 0.7f), 3.0f);
-            drawLine(glm::vec3(-0.15f, pos, 0), glm::vec3(0.15f, pos, 0), glm::vec3(0.7f, 1, 0.7f), 3.0f);
-            drawLine(glm::vec3(0, pos, -0.15f), glm::vec3(0, pos, 0.15f), glm::vec3(0.7f, 1, 0.7f), 3.0f);
-            drawLine(glm::vec3(-0.15f, 0, pos), glm::vec3(0.15f, 0, pos), glm::vec3(0.7f, 0.7f, 1), 3.0f);
-            drawLine(glm::vec3(0, -0.15f, pos), glm::vec3(0, 0.15f, pos), glm::vec3(0.7f, 0.7f, 1), 3.0f);
-        }
+
+    glm::vec3 zLabelPos = glm::vec3(0.0f, arrowSize * 1.5f, axisLength + arrowSize * 2.0f);
+    drawText(zLabelPos, "Z", glm::vec3(0, 0, 1));
+
+    // Начало координат
+    drawPoint(glm::vec3(0, 0, 0), glm::vec3(0.15f, 0.15f, 0.15f), 9.0f);
+
+    // ===== ОТМЕТКИ МАСШТАБА =====
+    // Делаем 8 делений в каждую сторону, но завязаны на axisLength
+    int ticksPerSide = 4;
+    float step = axisLength / ticksPerSide;
+
+    for (int i = -ticksPerSide; i <= ticksPerSide; ++i) {
+        if (i == 0) continue;
+        float pos = step * i;
+
+        // Отметки на X (маленькие поперечные штрихи в плоскостях XY и XZ)
+        drawLine(glm::vec3(pos, -0.12f, 0), glm::vec3(pos, 0.12f, 0), glm::vec3(1.0f, 0.7f, 0.7f), 3.0f);
+        drawLine(glm::vec3(pos, 0, -0.12f), glm::vec3(pos, 0, 0.12f), glm::vec3(1.0f, 0.7f, 0.7f), 3.0f);
+
+        // Отметки на Y
+        drawLine(glm::vec3(-0.12f, pos, 0), glm::vec3(0.12f, pos, 0), glm::vec3(0.7f, 1.0f, 0.7f), 3.0f);
+        drawLine(glm::vec3(0, pos, -0.12f), glm::vec3(0, pos, 0.12f), glm::vec3(0.7f, 1.0f, 0.7f), 3.0f);
+
+        // Отметки на Z
+        drawLine(glm::vec3(-0.12f, 0, pos), glm::vec3(0.12f, 0, pos), glm::vec3(0.7f, 0.7f, 1.0f), 3.0f);
+        drawLine(glm::vec3(0, -0.12f, pos), glm::vec3(0, 0.12f, pos), glm::vec3(0.7f, 0.7f, 1.0f), 3.0f);
     }
 }
 
